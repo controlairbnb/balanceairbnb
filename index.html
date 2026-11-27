@@ -155,7 +155,7 @@ main{padding-block:20px 56px}
 .adm-inp::placeholder,.val-inp::placeholder{color:var(--muted);font-weight:400}
 .adm-inp.hered{color:var(--muted)}
 .val-inp.ing{color:var(--pos)}
-.grid-mes{min-width:1040px}
+.grid-mes{min-width:1260px}
 .grid-mes th,.grid-mes td{white-space:nowrap}
 .grid-mes td.num b{font-variant-numeric:tabular-nums}
 .grid-mes tfoot td{font-weight:700;border-top:2px solid var(--line-strong);border-bottom:0}
@@ -283,7 +283,7 @@ main{padding-block:20px 56px}
   .top,.toolbar,.notice,.status,.det,.copy-row,#copy-fallback,.no-print{display:none!important}
   main{padding:0}
   .card,.sheet{border-color:#BBB}
-  .adm-inp,.val-inp{border:0;padding:0;background:none}
+  .adm-inp,.val-inp,.pct-inp{border:0;padding:0;background:none}
 
   /* Informe para imprimir / PDF */
   @page{margin:10mm}
@@ -348,6 +348,38 @@ main{padding-block:20px 56px}
   .rp-pie{margin-top:8px;font-size:7pt;color:#666}
 }
 #reporte{display:none}
+.pct-wrap{display:inline-flex;align-items:center;gap:4px;margin-left:6px;text-transform:none;letter-spacing:0;font-weight:600}
+.pct-inp{width:64px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink);background:var(--surface);border:1px dashed var(--line-strong);border-radius:6px;padding:3px 6px;min-height:30px}
+.pct-inp:hover{border-style:solid}
+.pct-inp:focus{border-style:solid;border-color:var(--accent)}
+.pct-inp::placeholder{color:var(--muted);font-weight:400}
+.pct-inp.hered{color:var(--muted)}
+.pct-cell{display:inline-flex;align-items:center;gap:4px;justify-content:flex-end}
+.cell-sub{display:block;font-size:.76rem;color:var(--neg);font-variant-numeric:tabular-nums;margin-top:2px}
+.cell-sub.zero{color:var(--muted)}
+.gmf-lbl{display:inline-flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;letter-spacing:0}
+.gmf-chk{width:18px;height:18px;margin:0;accent-color:var(--accent);flex:none}
+.r .l .gmf-lbl{font-weight:500}
+.list .pct-inp{width:64px;min-width:0;padding:4px 8px;min-height:34px;border-style:dashed;border-radius:6px}
+.list .gmf-chk{width:18px;height:18px;min-height:0;padding:0;border-radius:3px}
+.grid-mes .val-inp,.grid-mes .adm-inp{min-width:118px}
+.grid-mes .gmf-lbl{justify-content:flex-end}
+.edit-row td{background:var(--accent-soft)}
+.fecha{white-space:nowrap;font-variant-numeric:tabular-nums}
+.sin-fecha{color:var(--muted);font-size:.84rem}
+.edit-row .fields{margin-bottom:4px}
+.f .edit-fixed{display:block;padding:9px 0;font-weight:600;font-size:.95rem;text-transform:none;letter-spacing:0;color:var(--ink)}
+.reparto{margin-top:14px;display:grid;gap:8px}
+.reparto-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.f-lbl{font-size:.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.r-aptos{display:flex;flex-wrap:wrap;gap:8px}
+.apto-chk{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line-strong);border-radius:999px;cursor:pointer;font-weight:600;background:var(--surface);min-height:36px}
+.apto-chk:has(input:checked){background:var(--ed-soft);border-color:var(--ed)}
+.apto-chk input{width:16px;height:16px;margin:0;accent-color:var(--ed,var(--accent))}
+.r-calc{margin:12px 0 0;padding:10px 14px;border-radius:8px;background:var(--surface-2);font-variant-numeric:tabular-nums}
+.r-calc:empty{display:none}
+.r-calc b{font-family:var(--font-head)}
 .chk{display:inline-flex;align-items:center;gap:6px;font-size:.84rem;color:var(--muted);cursor:pointer}
 .chk input{width:16px;height:16px;accent-color:var(--accent)}
 </style>
@@ -432,11 +464,36 @@ main{padding-block:20px 56px}
         <div class="card-head"><h2 id="adm-title">Valores del mes</h2><p id="adm-ayuda">Toca un valor para cambiarlo. La administración en gris se repite del mes anterior.</p></div>
         <div id="adm-list"></div>
       </section>
+      <form id="r-form" class="card" novalidate>
+        <h2>Gasto general repartido</h2>
+        <p class="muted" style="margin:-6px 0 12px;font-size:.88rem">Para compras que sirven a varios apartamentos, como el aseo. Pones el total y la app lo divide en partes iguales y se lo suma a cada apartamento.</p>
+        <div class="fields">
+          <label class="f"><span>Fecha del gasto</span><input id="r-fecha" type="date"></label>
+          <label class="f"><span>Mes del balance</span><select id="r-mes"></select></label>
+          <label class="f"><span>Tipo de gasto</span>
+            <select id="r-cat">
+              <option value="operacion" selected>Operación (aseo, lavandería)</option>
+              <option value="servicios">Servicios públicos</option>
+              <option value="adecuaciones">Adecuaciones</option>
+              <option value="otros">Otros gastos</option>
+            </select>
+          </label>
+          <label class="f"><span>Valor total</span><input id="r-monto" type="text" inputmode="numeric" placeholder="$ 0" autocomplete="off"></label>
+          <label class="f f-wide"><span>Descripción</span><input id="r-desc" type="text" maxlength="140" placeholder="Ej. compra de aseo del mes"></label>
+        </div>
+        <div class="reparto">
+          <div class="reparto-head"><span class="f-lbl">Repartir entre</span><div class="btns" id="r-btns"></div></div>
+          <div class="r-aptos" id="r-aptos"></div>
+        </div>
+        <p class="r-calc" id="r-calc" aria-live="polite"></p>
+        <div class="form-actions"><button class="btn primary" type="submit" id="r-save">Repartir y guardar</button><p id="r-msg" class="msg" aria-live="polite"></p></div>
+      </form>
       <form id="g-form" class="card" novalidate>
         <h2>Registrar un gasto con detalle</h2>
-        <p class="muted" style="margin:-6px 0 12px;font-size:.88rem">Opcional: úsalo para anotar de qué fue cada gasto o para repartir un gasto entre todo un edificio. Se suma al valor de la tabla.</p>
+        <p class="muted" style="margin:-6px 0 12px;font-size:.88rem">Opcional: úsalo para anotar de qué fue un gasto de un solo apartamento. Se suma al valor de la tabla.</p>
         <div class="fields">
-          <label class="f"><span>Mes</span><select id="g-mes"></select></label>
+          <label class="f"><span>Fecha del gasto</span><input id="g-fecha" type="date"></label>
+          <label class="f"><span>Mes del balance</span><select id="g-mes"></select></label>
           <label class="f"><span>Apartamento</span><select id="g-apto"></select></label>
           <label class="f"><span>Tipo</span>
             <select id="g-cat">
@@ -541,14 +598,16 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
   "use strict";
 
   const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
-  const CATS = [["servicios","Servicios públicos"],["administracion","Administración"],["adecuaciones","Adecuaciones"],["operacion","Operación"],["otros","Otros gastos"]];
+  const CATS = [["servicios","Servicios públicos"],["administracion","Administración"],["adecuaciones","Adecuaciones"],["operacion","Operación"],["otros","Otros gastos"],["anfitrion","Comisión anfitrión"],["gmf","4x1000"]];
+  const GMF = 0.004; // 4 por mil
+  const fmtPct = v => (+v || 0).toLocaleString("es-CO", { maximumFractionDigits: 2 });
   const COLORES = [["naranja","Naranja"],["azul","Azul"],["verde","Verde"],["morado","Morado"],["rosa","Rosa"],["gris","Gris"]];
   const VIEWS = ["resumen","apartamentos","gastos","importar","edificios","usuarios"];
   const ROLES = { admin: "Administrador", consulta: "Solo consulta", inactivo: "Sin acceso" };
 
   const S = {
     demo: false, user: null, perfil: null, setupExiste: true,
-    movs: [], gastos: [], admin: {}, config: null, usuarios: [],
+    movs: [], gastos: [], admin: {}, comision: {}, gmf: {}, config: null, usuarios: [], editId: null,
     got: { movs: false, gastos: false, admin: false, config: false },
     error: "", mes: null, mesElegido: false, view: "resumen",
     pending: null, importing: false, impMsg: "", impMsgCls: "",
@@ -568,6 +627,16 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
   const pad = n => String(n).padStart(2, "0");
   function mesLabel(m) { if (!m) return ""; const [y, mm] = m.split("-"); return cap(MESES[+mm - 1]) + " " + y; }
   function mesExcel(m) { const [y, mm] = m.split("-"); return MESES[+mm - 1].toUpperCase() + " / " + y; }
+  function hoyISO() { const d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function fechaRegistro(g) { return g.fecha ? fechaCorta(g.fecha) + " " + g.fecha.slice(0, 4) : ""; }
+  // Al elegir una fecha, el mes del balance se pone solo en ese mes.
+  function mesDesdeFecha(sel, fecha) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || "")) return;
+    const m = fecha.slice(0, 7);
+    if (![...sel.options].some(o => o.value === m)) sel.insertAdjacentHTML("afterbegin", `<option value="${m}">${mesLabel(m)}</option>`);
+    sel.value = m; sel.dataset.touched = "1";
+  }
+  const ordenFecha = (a, b) => (a.fecha ? 0 : 1) - (b.fecha ? 0 : 1) || String(a.fecha || "").localeCompare(String(b.fecha || ""));
   function mesActual() { const d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1); }
   function fechaCorta(iso) { if (!iso) return "—"; const [, m, d] = iso.split("-"); return (+d) + " " + MESES[+m - 1].slice(0, 3); }
   const natSort = (a, b) => String(a).localeCompare(String(b), "es", { numeric: true });
@@ -688,7 +757,7 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
     const s = new Set();
     (S.config?.edificios || []).forEach(e => (e.aptos || []).forEach(a => s.add(a)));
     S.movs.forEach(m => m.apto && s.add(m.apto));
-    S.gastos.forEach(g => g.apto && !String(g.apto).startsWith("ed:") && s.add(g.apto));
+    S.gastos.forEach(g => { if (Array.isArray(g.aptos) && g.aptos.length) return; if (g.apto && !String(g.apto).startsWith("ed:")) s.add(g.apto); });
     return [...s].sort(natSort);
   }
   function mkCtx() {
@@ -703,6 +772,15 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
   }
 
   /* ---------- administración (se repite mes a mes hasta que se cambie) ---------- */
+  // Valor guardado para un mes o, si no hay, el último mes anterior que lo tenga.
+  function heredar(fuente, mes, apto) {
+    const meses = Object.keys(fuente).filter(m => m <= mes).sort().reverse();
+    for (const m of meses) {
+      const v = fuente[m] && fuente[m][apto];
+      if (v !== undefined && v !== null) return { valor: v, desde: m, heredado: m !== mes };
+    }
+    return { valor: null, desde: null, heredado: false };
+  }
   function adminDe(mes, apto) {
     const meses = Object.keys(S.admin).filter(m => m <= mes).sort().reverse();
     for (const m of meses) {
@@ -715,7 +793,7 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
   /* ---------- cálculos ---------- */
   function blank() {
     return { reservas: 0, noches: 0, nochesMes: 0, neto: 0, bruto: 0, comision: 0, ajustes: 0, otros: 0,
-      g: { servicios: 0, administracion: 0, adecuaciones: 0, operacion: 0, otros: 0 }, list: [], ajList: [], manual: [], adm: null };
+      g: { servicios: 0, administracion: 0, adecuaciones: 0, operacion: 0, otros: 0, anfitrion: 0, gmf: 0 }, list: [], ajList: [], manual: [], adm: null, anf: null, gmfInfo: null };
   }
   function cerrar(p, dias, n) {
     p.ingresos = p.neto + p.ajustes + p.otros;
@@ -749,18 +827,25 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
     }
     for (const g of S.gastos) {
       if (g.mes !== mes) continue;
-      let targets;
-      if (String(g.apto).startsWith("ed:")) { const e = ctx.eds.find(x => x.id === g.apto.slice(3)); targets = e ? e.aptos : []; }
-      else targets = [g.apto];
+      const targets = destinos(g, ctx);
       if (!targets.length) continue;
-      const share = (g.monto || 0) / targets.length;
+      const reparto = partes(g.monto, targets);
       targets.forEach(a => {
-        const p = get(a);
-        if (g.clase === "ingreso") p.otros += share; else if (g.categoria in p.g && g.categoria !== "administracion") p.g[g.categoria] += share;
+        const p = get(a), share = reparto[a];
+        if (g.clase === "ingreso") p.otros += share; else if (g.categoria in p.g && !["administracion", "anfitrion", "gmf"].includes(g.categoria)) p.g[g.categoria] += share;
         p.manual.push({ ...g, share, repartido: targets.length > 1 });
       });
     }
     Object.keys(per).forEach(a => { const ad = adminDe(mes, a); per[a].adm = ad; per[a].g.administracion = ad.valor; });
+    // Comisión del anfitrión (% de los ingresos) y 4x1000, por apartamento; se repiten mes a mes hasta que se cambien.
+    Object.keys(per).forEach(a => {
+      const p = per[a], ing = p.neto + p.ajustes + p.otros;
+      const c = heredar(S.comision, mes, a), f = heredar(S.gmf, mes, a);
+      p.anf = { pct: c.valor !== null ? (+c.valor || 0) : 0, desde: c.desde, heredado: c.heredado };
+      p.gmfInfo = { on: f.valor === true, desde: f.desde, heredado: f.heredado };
+      p.g.anfitrion = ing > 0 ? Math.round(ing * p.anf.pct / 100) : 0;
+      p.g.gmf = p.gmfInfo.on && ing > 0 ? Math.round(ing * GMF) : 0;
+    });
     Object.values(per).forEach(p => cerrar(p, dias, 1));
     return { per, dias };
   }
@@ -806,6 +891,21 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
     const explicito = S.admin[mes] && S.admin[mes][apto] !== undefined && S.admin[mes][apto] !== null;
     return `<div class="r exp"><span class="v"><input class="adm-inp${explicito ? "" : " hered"}" id="adm-${slug(apto)}-${mes}" data-adm="${esc(apto)}" data-mes="${mes}" type="text" inputmode="numeric" autocomplete="off" aria-label="Administración del ${esc(apto)}" value="${ad.desde !== null ? money(ad.valor) : ""}" placeholder="$ 0"></span><span class="l">${label}</span></div>`;
   }
+  // A quién le toca un registro: un apartamento, una lista (gasto repartido) o todo un edificio (registros antiguos).
+  function destinos(g, ctx) {
+    if (Array.isArray(g.aptos) && g.aptos.length) return g.aptos;
+    if (String(g.apto).startsWith("ed:")) { const e = ctx.eds.find(x => x.id === g.apto.slice(3)); return e ? e.aptos : []; }
+    return [g.apto];
+  }
+  // Divide un valor en partes iguales en pesos enteros; los pesos que sobran se reparten de a uno.
+  function partes(monto, targets) {
+    const out = {};
+    if (targets.length === 1) { out[targets[0]] = monto || 0; return out; }
+    const total = Math.round(monto || 0), n = targets.length, base = Math.trunc(total / n);
+    let resto = total - base * n;
+    targets.forEach(a => { const extra = resto > 0 ? 1 : resto < 0 ? -1 : 0; out[a] = base + extra; resto -= extra; });
+    return out;
+  }
   const hojaId = (mes, apto, cat) => "hoja-" + mes + "-" + slug(apto) + "-" + cat;
   // Suma de los registros de una categoría para un apartamento en un mes (incluye su parte de gastos de todo el edificio).
   function aportes(mes, apto, cat, ctx, excluirId) {
@@ -814,10 +914,8 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
       if (g.mes !== mes || g.id === excluirId) continue;
       const c = g.clase === "ingreso" ? "ingreso" : g.categoria;
       if (c !== cat) continue;
-      let targets;
-      if (String(g.apto).startsWith("ed:")) { const e = ctx.eds.find(x => x.id === g.apto.slice(3)); targets = e ? e.aptos : []; }
-      else targets = [g.apto];
-      if (targets.includes(apto)) t += (g.monto || 0) / targets.length;
+      const targets = destinos(g, ctx);
+      if (targets.includes(apto)) t += partes(g.monto, targets)[apto];
     }
     return t;
   }
@@ -830,12 +928,36 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
     if (!o.editable) return fila(cls, v, label);
     return `<div class="r ${cls}"><span class="v">${inputValor("val", o.apto, o.mes, cat, v, etiqueta)}</span><span class="l">${label}</span></div>`;
   }
+  function notaHerencia(info) {
+    return info && info.desde !== null && info.heredado ? `<small>Igual que ${esc(mesLabel(info.desde).toLowerCase())}</small>` : "";
+  }
+  function inputPct(pre, apto, mes, info) {
+    const expl = S.comision[mes] && S.comision[mes][apto] !== undefined && S.comision[mes][apto] !== null;
+    return `<input class="pct-inp${expl ? "" : " hered"}" id="${pre}-${slug(apto)}-${mes}" data-pct="${esc(apto)}" data-mes="${mes}" type="text" inputmode="decimal" autocomplete="off" aria-label="Porcentaje de comisión del ${esc(apto)}" value="${info && info.desde !== null ? fmtPct(info.pct) : ""}" placeholder="0">`;
+  }
+  function checkGmf(pre, apto, mes, info) {
+    return `<input type="checkbox" class="gmf-chk" id="${pre}-${slug(apto)}-${mes}" data-gmf="${esc(apto)}" data-mes="${mes}" aria-label="Cobrar 4x1000 al ${esc(apto)}"${info && info.on ? " checked" : ""}>`;
+  }
+  function filaAnfitrion(p, o) {
+    const v = p.g.anfitrion || 0, z = Math.round(v) === 0 ? " zero" : "";
+    if (o.editable && o.apto) return `<div class="r exp"><span class="v${z}">${money(v)}</span><span class="l">Comisión anfitrión<span class="pct-wrap">${inputPct("pct", o.apto, o.mes, p.anf)}%</span>${notaHerencia(p.anf)}</span></div>`;
+    const label = o.apto ? `Comisión anfitrión (${fmtPct(p.anf ? p.anf.pct : 0)}%)` : `Comisión anfitrión (${pct(v, p.ingresos)})`;
+    return fila("exp", v, label);
+  }
+  function filaGmf(p, o) {
+    const v = p.g.gmf || 0, z = Math.round(v) === 0 ? " zero" : "";
+    if (o.editable && o.apto) return `<div class="r exp"><span class="v${z}">${money(v)}</span><span class="l"><label class="gmf-lbl">${checkGmf("gmf", o.apto, o.mes, p.gmfInfo)} 4x1000 (0,4%)</label>${notaHerencia(p.gmfInfo)}</span></div>`;
+    const label = o.apto ? (p.gmfInfo && p.gmfInfo.on ? "4x1000 (0,4%)" : "4x1000 (no aplica)") : `4x1000 (${pct(v, p.ingresos)})`;
+    return fila("exp", v, label);
+  }
   function kpis(p) {
     return `<ul class="kpis"><li><b>${p.reservas}</b> ${p.reservas === 1 ? "reserva" : "reservas"}</li><li><b>${p.nochesMes}</b> noches ocupadas</li><li><b>${pctInt(p.ocup)}</b> ocupación</li><li><b>${money(p.tarifa)}</b> tarifa por noche</li></ul>`;
   }
   function hoja(p, o) {
     const exp = CATS.map(([k, l], i) => {
       if (k === "administracion") return filaAdmin(p, o.apto, o.editable, o.mes);
+      if (k === "anfitrion") return filaAnfitrion(p, o);
+      if (k === "gmf") return filaGmf(p, o);
       return filaVal("exp" + (i === 0 ? " gap" : ""), p, k, `${l} (${pct(p.g[k] || 0, p.ingresos)})`, o, l);
     }).join("");
     return `<article class="sheet ed-${esc(o.color)}"${o.id ? ` id="${o.id}"` : ""}>
@@ -865,7 +987,7 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
         <tbody>
         ${res.map(m => `<tr><td>${fechaCorta(m.inicio)} → ${fechaCorta(m.fin)}</td><td>${esc(m.huesped)}</td><td class="num">${m.noches || 0}</td><td class="num">${money(brutoDe(m))}</td><td class="num">${money(brutoDe(m) - (m.monto || 0))}</td><td class="num">${money(m.monto)}</td></tr>`).join("")}
         ${p.ajList.map(m => `<tr class="aj"><td>${fechaCorta(m.fecha)}</td><td colspan="4">${esc(m.tipoTxt)}${m.huesped ? " · " + esc(m.huesped) : ""}</td><td class="num">${money(m.monto)}</td></tr>`).join("")}
-        ${p.manual.map(g => `<tr class="man"><td>Registro manual</td><td colspan="4">${esc(catLabel(g))}${g.descripcion ? " · " + esc(g.descripcion) : ""}${g.repartido ? " (parte repartida)" : ""}</td><td class="num">${g.clase === "ingreso" ? "" : "−"}${money(g.share)}</td></tr>`).join("")}
+        ${[...p.manual].sort(ordenFecha).map(g => `<tr class="man"><td>${g.fecha ? fechaCorta(g.fecha) : (g.hoja ? "Valor del mes" : "Sin fecha")}</td><td colspan="4">${esc(catLabel(g))}${g.descripcion ? " · " + esc(g.descripcion) : ""}${g.repartido ? " (parte repartida)" : ""}</td><td class="num">${g.clase === "ingreso" ? "" : "−"}${money(g.share)}</td></tr>`).join("")}
         </tbody>
       </table></div>
     </details>`;
@@ -897,7 +1019,7 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
     if (sinGastos.length) avisos.push(`<p class="notice">Sin gastos registrados en ${esc(L.toLowerCase())}: ${sinGastos.length === 1 ? "apartamento" : "apartamentos"} ${esc(listaY(sinGastos))}.${esAdmin() ? ` <a href="#gastos">Registrar gastos</a>` : ""}</p>`);
 
     el.innerHTML = `
-      <div class="toolbar"><label class="chk"><input type="checkbox" id="rp-reservas"${S.rpReservas ? " checked" : ""}> Incluir lista de reservas</label><button class="btn small" type="button" data-act="imprimir">Imprimir o guardar PDF</button></div>
+      <div class="toolbar"><label class="chk"><input type="checkbox" id="rp-reservas"${S.rpReservas ? " checked" : ""}> Incluir anexo de reservas y gastos con fecha</label><button class="btn small" type="button" data-act="imprimir">Imprimir o guardar PDF</button></div>
       <section class="card hero">
         <div>
           <p class="eyebrow">Ingresos de ${esc(L.toLowerCase())}</p>
@@ -980,8 +1102,9 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
     const ahora = new Date().toLocaleString("es-CO", { dateStyle: "long", timeStyle: "short" });
     const quien = S.perfil?.nombre || S.perfil?.usuario || "";
     const cab = (sub) => `<header class="rp-head"><div><h1>Balance Caridi &amp; Blue · ${esc(L)}</h1><p>${sub}</p></div><div class="rp-meta">Generado el ${esc(ahora)}${quien ? `<br>Por: ${esc(quien)}` : ""}</div></header>`;
-    const mc = (v, cls = "") => `<td class="${cls}${Math.round(v) === 0 ? " muted" : ""}">${money(v)}</td>`;
-    const filaTabla = (nombre, p, clsTr = "") => `<tr class="${clsTr}"><td class="t">${nombre}</td><td>${p.reservas}</td><td>${p.nochesMes}</td><td>${pctInt(p.ocup)}</td>${mc(p.ingresos)}${mc(p.g.servicios)}${mc(p.g.administracion)}${mc(p.g.adecuaciones)}${mc(p.g.operacion)}${mc(p.g.otros)}${mc(p.gastos, "neg")}<td class="${p.balance < 0 ? "neg" : "pos"}">${money(p.balance)}</td><td>${pct(p.balance, p.ingresos)}</td></tr>`;
+    const nm = v => { const r = Math.round(v || 0); return (r < 0 ? "−" : "") + Math.abs(r).toLocaleString("es-CO"); };
+    const mc = (v, cls = "") => `<td class="${cls}${Math.round(v) === 0 ? " muted" : ""}">${nm(v)}</td>`;
+    const filaTabla = (nombre, p, clsTr = "") => `<tr class="${clsTr}"><td class="t">${nombre}</td><td>${p.reservas}</td><td>${p.nochesMes}</td><td>${pctInt(p.ocup)}</td>${mc(p.ingresos)}${mc(p.g.servicios)}${mc(p.g.administracion)}${mc(p.g.adecuaciones)}${mc(p.g.operacion)}${mc(p.g.otros)}${mc(p.g.anfitrion)}${mc(p.g.gmf)}${mc(p.gastos, "neg")}<td class="${p.balance < 0 ? "neg" : "pos"}">${nm(p.balance)}</td><td>${pct(p.balance, p.ingresos)}</td></tr>`;
 
     let html = `<section class="rp-page">
       ${cab("Informe mensual de apartamentos en Airbnb · Barranquilla")}
@@ -1001,14 +1124,14 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
             ${eds.map(({ e, t }) => `<tr class="edrow ed-${esc(e.color)}"><td>${esc(e.nombre)}</td><td class="num${t.balance < 0 ? " neg" : ""}">${money(t.balance)}</td></tr>`).join("")}
             <tr class="tot"><td>Total</td><td class="num${T.balance < 0 ? " neg" : ""}">${money(T.balance)}</td></tr>
           </table>
-          <p class="rp-nota">Ingresos por reservas: lo que Airbnb pagó en el mes después de su comisión (informe de ingresos de Airbnb). Ajustes: reembolsos y correcciones de Airbnb. Ocupación: noches ocupadas dentro del mes sobre los ${dias} días del mes.</p>
+          <p class="rp-nota">Ingresos por reservas: lo que Airbnb pagó en el mes después de su comisión (informe de ingresos de Airbnb). Ajustes: reembolsos y correcciones de Airbnb. Ocupación: noches ocupadas dentro del mes sobre los ${dias} días del mes. Comisión anfitrión: porcentaje de cada apartamento sobre su total de ingresos. 4x1000: 0,4% sobre el total de ingresos de los apartamentos que lo tienen activo.</p>
         </div>
       </div>
-      <h2 class="rp-h2">Detalle por apartamento</h2>
+      <h2 class="rp-h2">Detalle por apartamento <span style="font-weight:400;font-size:7.5pt;color:#555">(valores en pesos)</span></h2>
       <table class="rp-tbl">
-        <thead><tr><th class="t">Apto</th><th>Reservas</th><th>Noches</th><th>Ocup.</th><th>Ingresos</th><th>Servicios</th><th>Administr.</th><th>Adecuac.</th><th>Operación</th><th>Otros</th><th>Total gastos</th><th>Balance</th><th>%</th></tr></thead>
+        <thead><tr><th class="t">Apto</th><th>Reservas</th><th>Noches</th><th>Ocup.</th><th>Ingresos</th><th>Servicios</th><th>Administr.</th><th>Adecuac.</th><th>Operación</th><th>Otros</th><th>Comisión</th><th>4x1000</th><th>Total gastos</th><th>Balance</th><th>%</th></tr></thead>
         <tbody>
-          ${eds.map(({ e, t }) => `<tr class="ed ed-${esc(e.color)}"><td class="t" colspan="13">${esc(e.nombre)}</td></tr>
+          ${eds.map(({ e, t }) => `<tr class="ed ed-${esc(e.color)}"><td class="t" colspan="15">${esc(e.nombre)}</td></tr>
             ${e.aptos.map(a => filaTabla(esc(a), per[a])).join("")}
             ${e.aptos.length > 1 ? filaTabla(`Total ${esc(e.nombre)}`, t, "sub") : ""}`).join("")}
           ${filaTabla("Total general", T, "tot")}
@@ -1032,7 +1155,7 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
           ${p.ajList.map(m => `<tr><td class="t">${fechaCorta(m.fecha)}</td><td class="t wrap" colspan="5">${esc(m.tipoTxt)}${m.huesped ? " · " + esc(m.huesped) : ""}</td><td class="${m.monto < 0 ? "neg" : ""}">${money(m.monto)}</td></tr>`).join("")}
           <tr class="sub"><td class="t" colspan="3">Total ${esc(a)}</td><td>${p.noches}</td><td>${money(p.bruto)}</td><td>${money(p.comision)}</td><td>${money(p.neto + p.ajustes)}</td></tr>`;
       }).join("");
-      const detallados = S.gastos.filter(g => g.mes === S.mes && !g.hoja).sort((x, y) => natSort(nombreDestino(x, ctx), nombreDestino(y, ctx)));
+      const detallados = S.gastos.filter(g => g.mes === S.mes && !g.hoja).sort((x, y) => ordenFecha(x, y) || natSort(nombreDestino(x, ctx), nombreDestino(y, ctx)));
       html += `<section class="rp-page">
         ${cab("Anexo: reservas y movimientos pagados por Airbnb")}
         <table class="rp-tbl">
@@ -1041,10 +1164,10 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
             <tr class="tot"><td class="t" colspan="3">Total del mes</td><td>${T.noches}</td><td>${money(T.bruto)}</td><td>${money(T.comision)}</td><td>${money(T.neto + T.ajustes)}</td></tr>
           </tbody>
         </table>
-        ${detallados.length ? `<h2 class="rp-h2">Gastos anotados con detalle</h2>
+        ${detallados.length ? `<h2 class="rp-h2">Gastos registrados con fecha y descripción</h2>
         <table class="rp-tbl">
-          <thead><tr><th class="t">Apartamento</th><th class="t">Tipo</th><th class="t">Descripción</th><th>Valor</th></tr></thead>
-          <tbody>${detallados.map(g => `<tr><td class="t">${esc(nombreDestino(g, ctx))}</td><td class="t">${esc(catLabel(g))}</td><td class="t wrap">${esc(g.descripcion || "—")}</td><td class="${g.clase === "ingreso" ? "pos" : "neg"}">${money(g.monto)}</td></tr>`).join("")}</tbody>
+          <thead><tr><th class="t">Fecha</th><th class="t">Apartamento</th><th class="t">Tipo</th><th class="t">Descripción</th><th>Valor</th></tr></thead>
+          <tbody>${detallados.map(g => `<tr><td class="t">${g.fecha ? fechaCorta(g.fecha) : "—"}</td><td class="t">${esc(nombreDestino(g, ctx))}</td><td class="t">${esc(catLabel(g))}</td><td class="t wrap">${esc(g.descripcion || "—")}</td><td class="${g.clase === "ingreso" ? "pos" : "neg"}">${money(g.monto)}</td></tr>`).join("")}</tbody>
         </table>` : ""}
         <p class="rp-pie">La fecha de pago es el día en que Airbnb pagó la reserva; así se asigna cada reserva al mes del informe.</p>
       </section>`;
@@ -1105,12 +1228,57 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
   function opcionesApto(ctx, actual) {
     return ctx.eds.filter(e => e.aptos.length).map(e => `<optgroup label="${esc(e.nombre)}">
       ${e.aptos.map(a => `<option value="${esc(a)}"${a === actual ? " selected" : ""}>${esc(a)}</option>`).join("")}
-      ${!e.virtual && e.aptos.length > 1 ? `<option value="ed:${esc(e.id)}"${("ed:" + e.id) === actual ? " selected" : ""}>Todo ${esc(e.nombre)} (repartido entre ${e.aptos.length})</option>` : ""}
     </optgroup>`).join("");
   }
+  const claveLista = l => [...l].sort(natSort).join("|");
   function nombreDestino(g, ctx) {
+    if (Array.isArray(g.aptos) && g.aptos.length) {
+      const k = claveLista(g.aptos), n = g.aptos.length;
+      if (k === claveLista(ctx.aptos)) return `Todos los apartamentos (${n})`;
+      const e = ctx.eds.find(x => !x.virtual && x.aptos.length && claveLista(x.aptos) === k);
+      if (e) return `Todo ${e.nombre} (${n})`;
+      return `Repartido: ${g.aptos.join(", ")}`;
+    }
     if (String(g.apto).startsWith("ed:")) { const e = ctx.eds.find(x => x.id === g.apto.slice(3)); return e ? `Todo ${e.nombre}` : "Edificio eliminado"; }
     return g.apto;
+  }
+  function colorDestino(g, ctx) {
+    if (Array.isArray(g.aptos) && g.aptos.length) {
+      const k = claveLista(g.aptos);
+      const e = ctx.eds.find(x => !x.virtual && x.aptos.length && claveLista(x.aptos) === k);
+      return e ? e.color : "accent";
+    }
+    const ed = String(g.apto).startsWith("ed:") ? ctx.eds.find(x => x.id === g.apto.slice(3)) : ctx.edOf[g.apto];
+    return ed?.color || "gris";
+  }
+  // Tarjeta "Gasto general repartido"
+  function seleccionReparto(ctx) {
+    if (!S.rCustom || !S.rSel) S.rSel = new Set(ctx.aptos);
+    return ctx.aptos.filter(a => S.rSel.has(a));
+  }
+  function textoReparto() {
+    const ctx = mkCtx(), sel = seleccionReparto(ctx), monto = leerPesos($("#r-monto").value), el = $("#r-calc");
+    if (!sel.length) { el.textContent = "Elige al menos un apartamento."; return; }
+    if (!monto) { el.innerHTML = `Se divide en partes iguales entre <b>${sel.length}</b> ${sel.length === 1 ? "apartamento" : "apartamentos"}.`; return; }
+    const pt = partes(monto, sel), vals = sel.map(a => pt[a]), max = Math.max(...vals), min = Math.min(...vals);
+    const nMax = vals.filter(v => v === max).length;
+    el.innerHTML = max === min
+      ? `${money(monto)} ÷ ${sel.length} ${sel.length === 1 ? "apartamento" : "apartamentos"} = <b>${money(max)}</b> a cada uno`
+      : `${money(monto)} ÷ ${sel.length} apartamentos = <b>${money(max)}</b> a ${nMax} y <b>${money(min)}</b> a ${sel.length - nMax} (los pesos que sobran se reparten de a uno)`;
+  }
+  function vReparto(ctx) {
+    $("#r-form").hidden = !esAdmin();
+    if (!esAdmin()) return;
+    const selMes = $("#r-mes"), mesSel = selMes.dataset.touched ? selMes.value : S.mes;
+    selMes.innerHTML = mesesFormulario().map(m => `<option value="${m}"${m === mesSel ? " selected" : ""}>${mesLabel(m)}</option>`).join("");
+    const sel = new Set(seleccionReparto(ctx));
+    const eds = ctx.eds.filter(e => !e.virtual && e.aptos.length);
+    $("#r-btns").innerHTML = `<button class="btn small" type="button" data-act="r-todos">Todos</button>` +
+      (eds.length > 1 ? eds.map(e => `<button class="btn small" type="button" data-act="r-ed" data-ed="${esc(e.id)}">Solo ${esc(e.nombre)}</button>`).join("") : "");
+    $("#r-aptos").innerHTML = ctx.aptos.length
+      ? ctx.aptos.map(a => `<label class="apto-chk ed-${esc(ctx.edOf[a].color)}"><input type="checkbox" id="r-apto-${slug(a)}" data-rapto="${esc(a)}"${sel.has(a) ? " checked" : ""}>${esc(a)}</label>`).join("")
+      : `<span class="muted">Aparecen los apartamentos al importar el CSV.</span>`;
+    textoReparto();
   }
   function vGastos(ctx) {
     const admin = esAdmin();
@@ -1121,14 +1289,16 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
     const aptoSel = selApto.value;
     selApto.innerHTML = ctx.aptos.length ? opcionesApto(ctx, aptoSel) : `<option value="">Importa el CSV primero</option>`;
     const L = mesLabel(S.mes);
+    ["#g-fecha", "#r-fecha"].forEach(sel => { const f = $(sel); if (!f.dataset.touched) f.value = S.mes === mesActual() ? hoyISO() : ""; });
+    vReparto(ctx);
 
     // Valores del mes: una fila por apartamento, editable como en el Excel
     $("#adm-title").textContent = `Valores de ${L.toLowerCase()}`;
-    $("#adm-ayuda").textContent = admin ? "Toca un valor para cambiarlo. La administración en gris se repite del mes anterior." : "Valores registrados por el administrador.";
+    $("#adm-ayuda").textContent = admin ? "Toca un valor para cambiarlo. La administración, la comisión y el 4x1000 se repiten mes a mes (en gris) hasta que los cambies." : "Valores registrados por el administrador.";
     if (!ctx.aptos.length) { $("#adm-list").innerHTML = `<p class="muted" style="margin:0">Aparecen los apartamentos al importar el CSV.</p>`; }
     else {
       const { per, dias } = calc(S.mes, ctx);
-      const cols = [["servicios", "Servicios"], ["administracion", "Administración"], ["adecuaciones", "Adecuaciones"], ["operacion", "Operación"], ["otros", "Otros gastos"], ["ingreso", "Otros ingresos"]];
+      const cols = [["servicios", "Servicios"], ["administracion", "Administración"], ["adecuaciones", "Adecuaciones"], ["operacion", "Operación"], ["otros", "Otros gastos"], ["anfitrion", "Comisión anfitrión"], ["gmf", "4x1000"], ["ingreso", "Otros ingresos"]];
       const celda = (a, cat, nombre) => {
         const p = per[a];
         if (cat === "administracion") {
@@ -1136,6 +1306,14 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
           const explicito = S.admin[S.mes] && S.admin[S.mes][a] !== undefined && S.admin[S.mes][a] !== null;
           const nota = ad.desde === null ? "Sin valor todavía" : ad.heredado ? `Igual que ${mesLabel(ad.desde).toLowerCase()}` : "";
           return admin ? `<input class="adm-inp${explicito ? "" : " hered"}" id="admg-${slug(a)}-${S.mes}" data-adm="${esc(a)}" data-mes="${S.mes}" type="text" inputmode="numeric" autocomplete="off" aria-label="Administración del ${esc(a)}" title="${esc(nota)}" value="${ad.desde !== null ? money(ad.valor) : ""}" placeholder="$ 0">` : money(ad.valor);
+        }
+        if (cat === "anfitrion") {
+          const v = p.g.anfitrion || 0, sub = `<small class="cell-sub${Math.round(v) === 0 ? " zero" : ""}">${money(v)}</small>`;
+          return admin ? `<span class="pct-cell">${inputPct("pctg", a, S.mes, p.anf)}<span>%</span></span>${sub}` : `${fmtPct(p.anf.pct)}%${sub}`;
+        }
+        if (cat === "gmf") {
+          const v = p.g.gmf || 0;
+          return admin ? `<label class="gmf-lbl">${checkGmf("gmfg", a, S.mes, p.gmfInfo)}<span class="${Math.round(v) === 0 ? "muted" : "neg"}">${money(v)}</span></label>` : (p.gmfInfo.on ? money(v) : "No aplica");
         }
         const v = cat === "ingreso" ? p.otros : (p.g[cat] || 0);
         return admin ? inputValor("valg", a, S.mes, cat, v, nombre) : money(v);
@@ -1156,7 +1334,7 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
 
     // Registros manuales
     $("#g-title").textContent = `Registros de ${L.toLowerCase()}`;
-    const regs = S.gastos.filter(g => g.mes === S.mes).sort((a, b) => natSort(nombreDestino(a, ctx), nombreDestino(b, ctx)) || (a.categoria || "").localeCompare(b.categoria || ""));
+    const regs = S.gastos.filter(g => g.mes === S.mes).sort((a, b) => ordenFecha(a, b) || natSort(nombreDestino(a, ctx), nombreDestino(b, ctx)) || (a.categoria || "").localeCompare(b.categoria || ""));
     const totG = regs.filter(g => g.clase !== "ingreso").reduce((s, g) => s + (g.monto || 0), 0);
     const totI = regs.filter(g => g.clase === "ingreso").reduce((s, g) => s + (g.monto || 0), 0);
     $("#g-total").textContent = regs.length ? `Gastos ${money(totG)}${totI ? ` · Otros ingresos ${money(totI)}` : ""}` : "";
@@ -1165,19 +1343,83 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
       return;
     }
     $("#g-list").innerHTML = `<div class="list-wrap"><table class="list list-min">
-      <thead><tr><th>Apartamento</th><th>Tipo</th><th>Descripción</th><th class="num">Valor</th>${admin ? "<th></th>" : ""}</tr></thead>
+      <thead><tr><th>Fecha</th><th>Apartamento</th><th>Tipo</th><th>Descripción</th><th class="num">Valor</th>${admin ? "<th></th>" : ""}</tr></thead>
       <tbody>${regs.map(g => {
-        const ed = String(g.apto).startsWith("ed:") ? ctx.eds.find(x => x.id === g.apto.slice(3)) : ctx.edOf[g.apto];
-        const conf = S.confirmDel === g.id;
+        const conf = S.confirmDel === g.id, dest = destinos(g, ctx);
+        let cu = "";
+        if (dest.length > 1) { const v = Object.values(partes(g.monto, dest)); cu = ` · ${money(Math.max(...v))} c/u`; }
+        if (admin && S.editId === g.id) return filaEdicion(g, ctx, dest);
+        const btnEditar = g.hoja
+          ? `<button class="btn small" type="button" data-act="edit-hoja" data-target="valg-${slug(g.apto)}-${g.mes}-${esc(g.categoria)}">Editar</button>`
+          : `<button class="btn small" type="button" data-act="edit" data-id="${esc(g.id)}">Editar</button>`;
         return `<tr>
-          <td><span class="chip ed-${esc(ed?.color || "gris")}"><span class="dot"></span>${esc(nombreDestino(g, ctx))}</span></td>
-          <td>${esc(catLabel(g))}</td><td>${esc(g.descripcion || "—")}</td>
+          <td class="fecha">${g.fecha ? esc(fechaRegistro(g)) : `<span class="sin-fecha">${g.hoja ? "Valor del mes" : "Sin fecha"}</span>`}</td>
+          <td><span class="chip ed-${esc(colorDestino(g, ctx))}"><span class="dot"></span>${esc(nombreDestino(g, ctx))}</span></td>
+          <td>${esc(catLabel(g))}</td><td>${esc(g.descripcion || "—")}<span class="muted">${cu}</span></td>
           <td class="num ${g.clase === "ingreso" ? "pos" : "neg"}">${money(g.monto)}</td>
           ${admin ? `<td class="act">${conf
             ? `<button class="btn small danger" type="button" data-act="del-si" data-id="${esc(g.id)}">Eliminar</button> <button class="btn small" type="button" data-act="del-no">Cancelar</button>`
-            : `<button class="btn small" type="button" data-act="del" data-id="${esc(g.id)}">Quitar</button>`}</td>` : ""}
+            : `${btnEditar} <button class="btn small" type="button" data-act="del" data-id="${esc(g.id)}">Quitar</button>`}</td>` : ""}
         </tr>`;
       }).join("")}</tbody></table></div>`;
+  }
+  function filaEdicion(g, ctx, dest) {
+    const multi = dest.length > 1 || String(g.apto).startsWith("ed:");
+    const cat = g.clase === "ingreso" ? "ingreso" : g.categoria;
+    const tipos = [["servicios", "Servicios públicos"], ["adecuaciones", "Adecuaciones"], ["operacion", "Operación"], ["otros", "Otros gastos"], ["ingreso", "Otro ingreso"]];
+    return `<tr class="edit-row"><td colspan="6">
+      <div class="fields">
+        <label class="f"><span>Fecha del gasto</span><input class="edit-inp" id="e-fecha" type="date" value="${esc(g.fecha || "")}"></label>
+        <label class="f"><span>Mes del balance</span><select id="e-mes">${mesesFormulario().map(m => `<option value="${m}"${m === g.mes ? " selected" : ""}>${mesLabel(m)}</option>`).join("")}</select></label>
+        <label class="f"><span>Apartamento</span>${multi ? `<span class="edit-fixed">${esc(nombreDestino(g, ctx))}</span>` : `<select id="e-apto">${opcionesApto(ctx, g.apto)}</select>`}</label>
+        <label class="f"><span>Tipo</span><select id="e-cat">${tipos.map(([k, l]) => `<option value="${k}"${k === cat ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+        <label class="f"><span>Valor${multi ? " total" : ""}</span><input class="edit-inp" id="e-monto" type="text" inputmode="numeric" autocomplete="off" value="${money(g.monto)}"></label>
+        <label class="f f-wide"><span>Descripción</span><input class="edit-inp" id="e-desc" type="text" maxlength="140" value="${esc(g.descripcion || "")}"></label>
+      </div>
+      <div class="form-actions" style="margin-top:6px">
+        <button class="btn primary small" type="button" data-act="edit-guardar" data-id="${esc(g.id)}">Guardar cambios</button>
+        <button class="btn small" type="button" data-act="edit-cancelar">Cancelar</button>
+        <p class="msg err" id="e-msg" role="alert"></p>
+      </div>
+    </td></tr>`;
+  }
+  async function guardarEdicion(id) {
+    const g = S.gastos.find(x => x.id === id); if (!g) { S.editId = null; render(); return; }
+    const ctx = mkCtx(), dest = destinos(g, ctx), multi = dest.length > 1 || String(g.apto).startsWith("ed:");
+    const msg = $("#e-msg"), monto = leerPesos($("#e-monto").value), cat = $("#e-cat").value, mes = $("#e-mes").value;
+    if (!(monto > 0)) { msg.textContent = "Escribe el valor."; $("#e-monto").focus(); return; }
+    const data = { mes, fecha: $("#e-fecha").value || "", clase: cat === "ingreso" ? "ingreso" : "gasto", categoria: cat, descripcion: $("#e-desc").value.trim(), monto, actualizado: new Date().toISOString(), por: S.user.uid };
+    if (!multi) { const apto = $("#e-apto").value; if (!apto) { msg.textContent = "Elige el apartamento."; return; } data.apto = apto; if (Array.isArray(g.aptos)) data.aptos = [apto]; }
+    const btn = document.querySelector('[data-act="edit-guardar"]'); if (btn) btn.disabled = true;
+    try {
+      await Store.set("gastos", id, data, true);
+      S.editId = null;
+      avisar(mes !== g.mes ? `Registro actualizado y movido a ${mesLabel(mes).toLowerCase()}.` : "Registro actualizado.");
+    } catch (e) { msg.textContent = errTexto(e); if (btn) btn.disabled = false; return; }
+    render();
+  }
+  async function guardarPct(inp) {
+    const apto = inp.dataset.pct, mes = inp.dataset.mes, txt = inp.value.trim();
+    const actual = S.comision[mes] ? S.comision[mes][apto] : undefined;
+    const expl = actual !== undefined && actual !== null;
+    const her = heredar(S.comision, mes, apto);
+    try {
+      if (!txt) {
+        if (expl) await Store.delField("administracion", mes, "comision", apto);
+        else inp.value = her.desde !== null ? fmtPct(her.valor) : "";
+      } else {
+        let n = parseFloat(txt.replace(/[^\d,.]/g, "").replace(",", "."));
+        if (!isFinite(n)) n = 0;
+        n = Math.min(100, Math.max(0, Math.round(n * 100) / 100));
+        if (her.desde !== null && +her.valor === n) inp.value = fmtPct(n);
+        else await Store.set("administracion", mes, { comision: { [apto]: n }, actualizado: new Date().toISOString(), por: S.user.uid }, true);
+      }
+    } catch (e) { S.error = errTexto(e); }
+    if (S.diferido) { S.diferido = false; render(); }
+  }
+  async function guardarGmf(chk) {
+    try { await Store.set("administracion", chk.dataset.mes, { gmf: { [chk.dataset.gmf]: chk.checked }, actualizado: new Date().toISOString(), por: S.user.uid }, true); }
+    catch (e) { S.error = errTexto(e); render(); }
   }
   async function guardarAdmin(inp) {
     const apto = inp.dataset.adm, mes = inp.dataset.mes, txt = inp.value.trim();
@@ -1437,7 +1679,7 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
   function render() {
     if ($("#scr-app").hidden) return;
     const a = document.activeElement;
-    if (a && a.matches && a.matches(".adm-inp, .val-inp, .ed-inp")) { S.diferido = true; return; }
+    if (a && a.matches && a.matches(".adm-inp, .val-inp, .pct-inp, .edit-inp, .ed-inp")) { S.diferido = true; return; }
     if (!S.mes) S.mes = mesActual();
     const admin = esAdmin();
     if (!admin && ["importar", "edificios"].includes(S.view)) S.view = "resumen";
@@ -1482,7 +1724,11 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
     if (subsDatos.length) return;
     subsDatos.push(Store.listenCol("movs", list => { S.movs = list; S.got.movs = true; elegirMesInicial(); render(); }, errDatos));
     subsDatos.push(Store.listenCol("gastos", list => { S.gastos = list; S.got.gastos = true; render(); }, errDatos));
-    subsDatos.push(Store.listenCol("administracion", list => { const o = {}; list.forEach(d => { o[d.id] = d.valores || {}; }); S.admin = o; S.got.admin = true; render(); }, errDatos));
+    subsDatos.push(Store.listenCol("administracion", list => {
+      const o = {}, c = {}, f = {};
+      list.forEach(d => { o[d.id] = d.valores || {}; c[d.id] = d.comision || {}; f[d.id] = d.gmf || {}; });
+      S.admin = o; S.comision = c; S.gmf = f; S.got.admin = true; render();
+    }, errDatos));
     subsDatos.push(Store.listenDoc("config", "edificios", d => { S.config = d || { edificios: [] }; S.got.config = true; if (!(S.view === "edificios" && S.cfgDirty)) render(); }, errDatos));
   }
   let subUsuarios = null;
@@ -1501,7 +1747,7 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
   Auth.onChange(user => {
     parar(subsPerfil); parar(subsDatos); if (subUsuarios) { subUsuarios(); subUsuarios = null; }
     reintentos = 0; reintentando = false;
-    Object.assign(S, { user, perfil: null, movs: [], gastos: [], admin: {}, config: null, usuarios: [], error: "", got: { movs: false, gastos: false, admin: false, config: false }, mesElegido: false, mes: mesActual(), pending: null, impMsg: "" });
+    Object.assign(S, { user, perfil: null, movs: [], gastos: [], admin: {}, comision: {}, gmf: {}, editId: null, config: null, usuarios: [], error: "", got: { movs: false, gastos: false, admin: false, config: false }, mesElegido: false, mes: mesActual(), pending: null, impMsg: "" });
     if (!user) { mostrarLogin(); return; }
     pantalla("carga");
     subsPerfil.push(Store.listenDoc("usuarios", user.uid, (perfil, md) => {
@@ -1581,7 +1827,7 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
   });
 
   addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
-  const cambiarMes = m => { S.mes = m; S.mesElegido = true; S.confirmDel = null; delete $("#g-mes").dataset.touched; render(); };
+  const cambiarMes = m => { S.mes = m; S.mesElegido = true; S.confirmDel = null; ["#g-mes", "#r-mes", "#g-fecha", "#r-fecha"].forEach(sel => { delete $(sel).dataset.touched; }); render(); };
   $("#mes-sel").addEventListener("change", e => cambiarMes(e.target.value));
   $("#mes-prev").addEventListener("click", () => { const ms = mesesDisponibles(), i = ms.indexOf(S.mes); if (i < ms.length - 1) cambiarMes(ms[i + 1]); });
   $("#mes-next").addEventListener("click", () => { const ms = mesesDisponibles(), i = ms.indexOf(S.mes); if (i > 0) cambiarMes(ms[i - 1]); });
@@ -1592,6 +1838,8 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
     const b = e.target.closest("[data-act]"); if (!b) return;
     const act = b.dataset.act;
     if (act === "salir") Auth.logout();
+    else if (act === "r-todos") { S.rCustom = false; S.rSel = null; vReparto(mkCtx()); }
+    else if (act === "r-ed") { const e = mkCtx().eds.find(x => x.id === b.dataset.ed); if (e) { S.rCustom = true; S.rSel = new Set(e.aptos); vReparto(mkCtx()); } }
     else if (act === "imprimir") { if (prepararImpresion()) window.print(); }
     else if (act === "copiar") {
       const txt = textoResumen(mkCtx()), msg = $("#copy-msg"), fb = $("#copy-fallback");
@@ -1600,6 +1848,10 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
     }
     else if (act === "del") { S.confirmDel = b.dataset.id; render(); }
     else if (act === "del-no") { S.confirmDel = null; render(); }
+    else if (act === "edit") { S.editId = b.dataset.id; S.confirmDel = null; render(); const f = $("#e-monto"); if (f) { f.focus(); f.select(); } }
+    else if (act === "edit-cancelar") { S.editId = null; render(); }
+    else if (act === "edit-guardar") guardarEdicion(b.dataset.id);
+    else if (act === "edit-hoja") { const f = document.getElementById(b.dataset.target); if (f) { f.scrollIntoView({ block: "center" }); f.focus(); } }
     else if (act === "del-si") borrarGasto(b.dataset.id);
     else if (act === "importar") confirmarImport();
     else if (act === "imp-cancelar") { S.pending = null; S.impMsg = ""; $("#imp-file").value = ""; render(); }
@@ -1621,7 +1873,7 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
   });
   document.addEventListener("focusin", e => {
     const t = e.target;
-    if (!t.matches(".adm-inp, .val-inp")) return;
+    if (!t.matches(".adm-inp, .val-inp, .pct-inp")) return;
     t.select();
     t.addEventListener("mouseup", ev => ev.preventDefault(), { once: true }); // que el clic no quite la selección
   });
@@ -1629,9 +1881,11 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
     const t = e.target;
     if (t.matches(".adm-inp")) guardarAdmin(t);
     else if (t.matches(".val-inp")) guardarValor(t);
+    else if (t.matches(".pct-inp")) guardarPct(t);
+    else if (t.matches(".edit-inp") && S.diferido) { S.diferido = false; setTimeout(render, 0); }
     else if (t.matches(".ed-inp") && S.diferido) { S.diferido = false; setTimeout(render, 0); }
   });
-  document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches(".adm-inp, .val-inp")) { e.preventDefault(); e.target.blur(); } });
+  document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches(".adm-inp, .val-inp, .pct-inp")) { e.preventDefault(); e.target.blur(); } });
   document.addEventListener("change", e => {
     const t = e.target;
     if (t.dataset.edColor !== undefined) { S.cfgDraft.edificios[+t.dataset.edColor].color = t.value; S.cfgDirty = true; S.cfgMsg = ""; render(); }
@@ -1646,6 +1900,17 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
     }
     else if (t.id === "g-mes") t.dataset.touched = "1";
     else if (t.id === "rp-reservas") S.rpReservas = t.checked;
+    else if (t.matches(".gmf-chk")) guardarGmf(t);
+    else if (t.id === "r-mes") t.dataset.touched = "1";
+    else if (t.id === "g-fecha") { t.dataset.touched = "1"; mesDesdeFecha($("#g-mes"), t.value); }
+    else if (t.id === "r-fecha") { t.dataset.touched = "1"; mesDesdeFecha($("#r-mes"), t.value); }
+    else if (t.id === "e-fecha") mesDesdeFecha($("#e-mes"), t.value);
+    else if (t.dataset.rapto !== undefined) {
+      const ctx = mkCtx(); seleccionReparto(ctx);
+      S.rCustom = true; S.rSel = new Set(S.rSel);
+      if (t.checked) S.rSel.add(t.dataset.rapto); else S.rSel.delete(t.dataset.rapto);
+      textoReparto();
+    }
     else if (t.id === "imp-file") leerArchivo(t.files && t.files[0]);
   });
 
@@ -1654,6 +1919,28 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
   ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
   drop.addEventListener("drop", e => { const f = e.dataTransfer?.files?.[0]; if (f) leerArchivo(f); });
 
+  const rMonto = $("#r-monto");
+  rMonto.addEventListener("input", textoReparto);
+  rMonto.addEventListener("blur", () => { const n = leerPesos(rMonto.value); rMonto.value = n ? money(n) : ""; });
+  $("#r-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const msg = $("#r-msg"), ctx = mkCtx(), sel = seleccionReparto(ctx), monto = leerPesos(rMonto.value);
+    const mes = $("#r-mes").value, cat = $("#r-cat").value, desc = $("#r-desc").value.trim();
+    msg.className = "msg err";
+    if (!(monto > 0)) { msg.textContent = "Escribe el valor total."; rMonto.focus(); return; }
+    if (!sel.length) { msg.textContent = "Elige al menos un apartamento."; return; }
+    const btn = $("#r-save"); btn.disabled = true; msg.textContent = "";
+    try {
+      await Store.add("gastos", { mes, fecha: $("#r-fecha").value || "", apto: sel.length === 1 ? sel[0] : "reparto", aptos: sel, clase: "gasto", categoria: cat, descripcion: desc || "Gasto general repartido", monto, reparto: true, creado: new Date().toISOString(), por: S.user.uid });
+      const v = Object.values(partes(monto, sel));
+      msg.textContent = `Guardado: ${money(monto)} repartido entre ${sel.length} ${sel.length === 1 ? "apartamento" : "apartamentos"} (${money(Math.max(...v))} c/u) en ${mesLabel(mes).toLowerCase()}.`;
+      msg.className = "msg ok";
+      rMonto.value = ""; $("#r-desc").value = ""; S.rCustom = false; S.rSel = null;
+      if (mes !== S.mes) { S.mes = mes; S.mesElegido = true; }
+    } catch (err) { msg.textContent = errTexto(err); }
+    btn.disabled = false; render();
+  });
+
   const montoInp = $("#g-monto");
   montoInp.addEventListener("blur", () => { const n = leerPesos(montoInp.value); montoInp.value = n ? money(n) : ""; });
   $("#g-form").addEventListener("submit", async e => {
@@ -1661,7 +1948,7 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
     const msg = $("#g-msg"), apto = $("#g-apto").value, cat = $("#g-cat").value, mes = $("#g-mes").value, monto = leerPesos(montoInp.value);
     if (!apto) { msg.textContent = "Elige el apartamento."; msg.className = "msg err"; return; }
     if (!(monto > 0)) { msg.textContent = "Escribe el valor."; msg.className = "msg err"; montoInp.focus(); return; }
-    const doc = { mes, apto, clase: cat === "ingreso" ? "ingreso" : "gasto", categoria: cat, descripcion: $("#g-desc").value.trim(), monto, creado: new Date().toISOString(), por: S.user.uid };
+    const doc = { mes, fecha: $("#g-fecha").value || "", apto, clase: cat === "ingreso" ? "ingreso" : "gasto", categoria: cat, descripcion: $("#g-desc").value.trim(), monto, creado: new Date().toISOString(), por: S.user.uid };
     const btn = $("#g-save"); btn.disabled = true;
     try {
       await Store.add("gastos", doc);
