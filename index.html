@@ -726,10 +726,27 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
     Object.entries(porApto).forEach(([apto, list]) => {
       list.sort((a, b) => a.inicio.localeCompare(b.inicio));
       let prev = null;
-      list.forEach(m => { if (prev && m.inicio < prev.fin) out.push({ apto, a: prev, b: m }); if (!prev || m.fin > prev.fin) prev = m; });
+      list.forEach(m => { if (prev && m.inicio < prev.fin && !(m.codigo && m.codigo === prev.codigo)) out.push({ apto, a: prev, b: m }); if (!prev || m.fin > prev.fin) prev = m; });
     });
     return out;
   }
+  // Airbnb a veces paga una misma reserva en varias filas (mismo código): son partes que se suman.
+  function agruparReservas(list) {
+    const g = new Map();
+    list.forEach(m => { const k = m.codigo ? m.apto + "|" + m.codigo : "id|" + m.id; if (!g.has(k)) g.set(k, []); g.get(k).push(m); });
+    return [...g.values()].map(partes => {
+      const ord = [...partes].sort((a, b) => String(a.fecha || "").localeCompare(String(b.fecha || "")));
+      const inicio = ord.map(m => m.inicio).filter(Boolean).sort()[0] || "", fin = ord.map(m => m.fin).filter(Boolean).sort().reverse()[0] || "";
+      return { codigo: ord[0].codigo, apto: ord[0].apto, huesped: ord.find(m => m.huesped)?.huesped || "", inicio, fin,
+        noches: Math.max(...ord.map(m => m.noches || 0)), monto: ord.reduce((t, m) => t + (m.monto || 0), 0), fecha: ord[ord.length - 1].fecha, partes: ord };
+    }).sort((a, b) => a.inicio.localeCompare(b.inicio));
+  }
+  function reservasEnPartes() {
+    const g = new Map();
+    movsUnicos().forEach(m => { if (m.tipo !== "reserva" || !m.codigo) return; const k = m.apto + "|" + m.codigo; if (!g.has(k)) g.set(k, []); g.get(k).push(m); });
+    return [...g.values()].filter(l => l.length > 1).map(l => agruparReservas(l)[0]);
+  }
+  const notaPartes = r => r.partes.length > 1 ? ` <span class="muted">· pagada en ${r.partes.length} partes (${r.partes.map(m => money(m.monto)).join(" + ")})</span>` : "";
   const parsePct = t => { const n = parseFloat(String(t || "").replace(/[^\d,.]/g, "").replace(",", ".")); return isFinite(n) ? n : 0; };
   const ordenFecha = (a, b) => (a.fecha ? 0 : 1) - (b.fecha ? 0 : 1) || String(a.fecha || "").localeCompare(String(b.fecha || ""));
   function mesActual() { const d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1); }
@@ -906,13 +923,16 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
     const [y, mo] = mes.split("-").map(Number);
     const ini = Date.UTC(y, mo - 1, 1), fin = Date.UTC(y, mo, 1);
     const dias = Math.round((fin - ini) / 864e5);
-    const iv = {};
+    const iv = {}, codigos = {};
     for (const m of movsUnicos()) {
       if (m.mes === mes) {
         const p = get(m.apto);
         if (m.tipo === "reserva") {
           const b = brutoDe(m);
-          p.reservas++; p.noches += m.noches || 0; p.neto += m.monto || 0; p.bruto += b; p.comision += b - (m.monto || 0);
+          const k = m.codigo || "id|" + m.id, cs = codigos[m.apto] || (codigos[m.apto] = {});
+          if (cs[k] === undefined) { p.reservas++; cs[k] = 0; }
+          const nn = m.noches || 0; if (nn > cs[k]) { p.noches += nn - cs[k]; cs[k] = nn; }
+          p.neto += m.monto || 0; p.bruto += b; p.comision += b - (m.monto || 0);
           p.list.push(m);
         } else { p.ajustes += m.monto || 0; p.ajList.push(m); }
       }
@@ -926,7 +946,7 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
       const p = get(apto); list.sort((x, y) => x.a - y.a);
       let total = 0, curA = null, curB = null, prev = null;
       list.forEach(it => {
-        if (prev && it.a < prev.b) p.cruces.push([prev.m, it.m]);
+        if (prev && it.a < prev.b && !(it.m.codigo && it.m.codigo === prev.m.codigo)) p.cruces.push([prev.m, it.m]);
         if (!prev || it.b > prev.b) prev = it;
         if (curB === null || it.a > curB) { if (curB !== null) total += curB - curA; curA = it.a; curB = it.b; }
         else curB = Math.max(curB, it.b);
@@ -1095,14 +1115,14 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
   }
   const catLabel = g => g.clase === "ingreso" ? "Otro ingreso" : (CATS.find(([k]) => k === g.categoria) || [, "Gasto"])[1];
   function detalle(p) {
-    const n = p.list.length + p.ajList.length + p.manual.length;
+    const res = agruparReservas(p.list);
+    const n = res.length + p.ajList.length + p.manual.length;
     if (!n) return "";
-    const res = [...p.list].sort((a, b) => (a.inicio || "").localeCompare(b.inicio || ""));
     return `<details class="det"><summary>Ver movimientos (${n})</summary>
       <div class="tbl-wrap"><table class="tbl">
         <thead><tr><th>Estadía</th><th>Huésped</th><th class="num">Noches</th><th class="num">Valor neto</th></tr></thead>
         <tbody>
-        ${res.map(m => `<tr><td>${fechaCorta(m.inicio)} → ${fechaCorta(m.fin)}</td><td>${esc(m.huesped)}</td><td class="num">${m.noches || 0}</td><td class="num">${money(m.monto)}</td></tr>`).join("")}
+        ${res.map(r => `<tr><td>${fechaCorta(r.inicio)} → ${fechaCorta(r.fin)}</td><td>${esc(r.huesped)}${notaPartes(r)}</td><td class="num">${r.noches || 0}</td><td class="num">${money(r.monto)}</td></tr>`).join("")}
         ${p.ajList.map(m => `<tr class="aj"><td>${fechaCorta(m.fecha)}</td><td colspan="2">${esc(m.tipoTxt)}${m.huesped ? " · " + esc(m.huesped) : ""}</td><td class="num">${money(m.monto)}</td></tr>`).join("")}
         ${[...p.manual].sort(ordenFecha).map(g => `<tr class="man"><td>${g.fecha ? fechaCorta(g.fecha) : (g.hoja ? "Valor del mes" : "Sin fecha")}</td><td colspan="2">${esc(catLabel(g))}${g.descripcion ? " · " + esc(g.descripcion) : ""}${g.repartido ? " (parte repartida)" : ""}</td><td class="num">${g.clase === "ingreso" ? "" : "−"}${money(g.share)}</td></tr>`).join("")}
         </tbody>
@@ -1269,10 +1289,10 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
     if (S.rpReservas) {
       const filas = ctx.aptos.map(a => {
         const p = per[a], e = ctx.edOf[a];
-        const res = [...p.list].sort((x, y) => (x.inicio || "").localeCompare(y.inicio || ""));
+        const res = agruparReservas(p.list);
         if (!res.length && !p.ajList.length) return "";
         return `<tr class="ed ed-${esc(e.color)}"><td class="t" colspan="5">${esc(a)} · ${esc(e.nombre)}</td></tr>
-          ${res.map(m => `<tr><td class="t">${fechaCorta(m.fecha)}</td><td class="t wrap">${esc(m.huesped)}</td><td class="t">${fechaCorta(m.inicio)} → ${fechaCorta(m.fin)}</td><td>${m.noches || 0}</td><td>${money(m.monto)}</td></tr>`).join("")}
+          ${res.map(r => `<tr><td class="t">${fechaCorta(r.fecha)}</td><td class="t wrap">${esc(r.huesped)}${r.partes.length > 1 ? `<br><span style="color:#555">Pagada en ${r.partes.length} partes: ${r.partes.map(m => money(m.monto)).join(" + ")}</span>` : ""}</td><td class="t">${fechaCorta(r.inicio)} → ${fechaCorta(r.fin)}</td><td>${r.noches || 0}</td><td>${money(r.monto)}</td></tr>`).join("")}
           ${p.ajList.map(m => `<tr><td class="t">${fechaCorta(m.fecha)}</td><td class="t wrap" colspan="3">${esc(m.tipoTxt)}${m.huesped ? " · " + esc(m.huesped) : ""}</td><td class="${m.monto < 0 ? "neg" : ""}">${money(m.monto)}</td></tr>`).join("")}
           <tr class="sub"><td class="t" colspan="3">Total ${esc(a)}</td><td>${p.noches}</td><td>${money(p.neto + p.ajustes)}</td></tr>`;
       }).join("");
@@ -1791,8 +1811,8 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
         : `<button class="btn small" type="button" data-act="mes-borrar" data-mes="${m}">Borrar mes</button>`}</td></tr>`).join("")}</tbody>
     </table></div><p class="muted" style="margin:10px 0 0;font-size:.84rem">Si un mes tiene días faltantes, sube después el CSV del mes completo: la app agrega solo lo nuevo y no repite nada. Borrar un mes quita solo lo importado de Airbnb; los gastos y la administración se conservan.</p>`
       : `<p class="muted" style="margin:0">Todavía no hay meses importados.</p>`;
-    const dups = duplicados(), cruces = reservasCruzadas(), rev = $("#imp-revision");
-    rev.hidden = !dups.length && !cruces.length;
+    const dups = duplicados(), cruces = reservasCruzadas(), enPartes = reservasEnPartes(), rev = $("#imp-revision");
+    rev.hidden = !dups.length && !cruces.length && !enPartes.length;
     if (!rev.hidden) {
       const copias = dups.reduce((n, l) => n + l.length - 1, 0);
       rev.innerHTML = `<h2>Revisión de reservas</h2>
@@ -1802,7 +1822,12 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
         <div class="form-actions">${S.confirmDup ? `<button class="btn danger" type="button" data-act="dup-si">Sí, borrar ${copias} ${copias === 1 ? "copia" : "copias"}</button><button class="btn" type="button" data-act="dup-no">Cancelar</button>` : `<button class="btn" type="button" data-act="dup">Borrar ${copias} ${copias === 1 ? "copia" : "copias"}</button>`}</div>` : ""}
         ${cruces.length ? `<h3 style="font-size:.98rem;margin:14px 0 6px">Reservas con noches cruzadas</h3><p class="muted" style="margin:0 0 10px;font-size:.9rem">Dos reservas distintas ocupan el mismo apartamento la misma noche. Revísalas en Airbnb; en el balance, esas noches se cuentan una sola vez.</p>
         <div class="list-wrap"><table class="list"><thead><tr><th>Apto</th><th>Reserva 1</th><th>Reserva 2</th></tr></thead>
-        <tbody>${cruces.map(c => `<tr><td><b>${esc(c.apto)}</b></td><td>${esc(c.a.codigo || "—")} · ${fechaCorta(c.a.inicio)} → ${fechaCorta(c.a.fin)}</td><td>${esc(c.b.codigo || "—")} · ${fechaCorta(c.b.inicio)} → ${fechaCorta(c.b.fin)}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
+        <tbody>${cruces.map(c => `<tr><td><b>${esc(c.apto)}</b></td><td>${esc(c.a.codigo || "—")} · ${fechaCorta(c.a.inicio)} → ${fechaCorta(c.a.fin)}</td><td>${esc(c.b.codigo || "—")} · ${fechaCorta(c.b.inicio)} → ${fechaCorta(c.b.fin)}</td></tr>`).join("")}</tbody></table></div>` : ""}
+        ${enPartes.length ? `<h3 style="font-size:.98rem;margin:14px 0 6px">Reservas que Airbnb pagó en varias partes</h3><p class="muted" style="margin:0 0 10px;font-size:.9rem">Airbnb a veces paga una misma reserva en dos o más filas (por ejemplo, cuando la reserva se modificó). La app las toma como una sola reserva: suma los valores y cuenta las noches una vez. Si al compararlo con Airbnb una parte sobra, puedes quitarla.</p>
+        <div class="list-wrap"><table class="list"><thead><tr><th>Reserva</th><th>Apto</th><th>Huésped</th><th>Estadía</th><th>Partes</th><th class="num">Total</th></tr></thead>
+        <tbody>${enPartes.map(r => `<tr><td>${esc(r.codigo)}</td><td><b>${esc(r.apto)}</b></td><td>${esc(r.huesped || "—")}</td><td class="fecha">${fechaCorta(r.inicio)} → ${fechaCorta(r.fin)}</td>
+          <td>${r.partes.map(m => `<div style="display:flex;align-items:center;gap:8px;justify-content:space-between;padding:2px 0"><span class="fecha">${fechaCorta(m.fecha)} · ${money(m.monto)}</span>${S.confirmMov === m.id ? `<span><button class="btn small danger" type="button" data-act="mov-quitar-si" data-id="${esc(m.id)}">Quitar</button> <button class="btn small" type="button" data-act="mov-quitar-no">Cancelar</button></span>` : `<button class="btn small" type="button" data-act="mov-quitar" data-id="${esc(m.id)}">Quitar esta parte</button>`}</div>`).join("")}</td>
+          <td class="num"><b>${money(r.monto)}</b></td></tr>`).join("")}</tbody></table></div>` : ""}`;
     }
   }
   async function borrarCopias() {
@@ -2051,6 +2076,9 @@ const DOMINIO_USUARIOS = "balance-apartamentos.app";
     else if (act === "dup") { S.confirmDup = true; render(); }
     else if (act === "dup-no") { S.confirmDup = false; render(); }
     else if (act === "dup-si") borrarCopias();
+    else if (act === "mov-quitar") { S.confirmMov = b.dataset.id; render(); }
+    else if (act === "mov-quitar-no") { S.confirmMov = null; render(); }
+    else if (act === "mov-quitar-si") { const id = b.dataset.id; S.confirmMov = null; Store.del("movs", id).then(() => avisar("Se quitó esa parte de la reserva.")).catch(e => { S.impMsg = errTexto(e); S.impMsgCls = "err"; }).finally(render); }
     else if (act === "r-grupo") {
       const aptos = String(b.dataset.aptos).split("|"), mem = S.config?.repartos?.[b.dataset.aptos];
       S.rCustom = true; S.rSel = new Set(aptos); S.rPartes = {};
